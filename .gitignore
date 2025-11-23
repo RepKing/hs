@@ -1,58 +1,22 @@
-const { addonBuilder } = require("stremio-addon-sdk");
-const express = require("express");
-const cors = require("cors");
-
-const manifest = require("./manifest.json");
-
-const builder = new addonBuilder(manifest);
-
-builder.defineStreamHandler(async (args, cb) => {
-  try {
-    const id = args.id; // např. "tt1234567"
-    // Zde zavolejte vaši funkci, která vrací pole streamů pro dané id.
-    // Funkce musí vrátit pole objektů { title, url, quality, infoHash, isFree, subtitles: [...] } nebo podobné.
-    const streams = await getStreamsFromHellspy(id);
-
-    if (!streams || streams.length === 0) {
-      return cb(null, { streams: [] });
+{
+    "id": "org.stremio.hellspy",
+    "version": "0.0.1",
+    "name": "Hellspy",
+    "description": "Hellspy.to addon for Stremio",
+    "resources": [
+        "stream"
+    ],
+    "types": [
+        "movie",
+        "series"
+    ],
+    "idPrefixes": [
+        "tt",
+        "kitsu"
+    ],
+    "catalogs": [],
+    "stremioAddonsConfig": {
+        "issuer": "https://stremio-addons.net",
+        "signature": ""
     }
-
-    return cb(null, { streams });
-  } catch (err) {
-    console.error("Stream handler error:", err);
-    return cb(null, { streams: [] });
-  }
-});
-
-/* --- VLOŽTE VÁŠ SKRIPT SEM ---
-   Níže je ukázková kostra funkce getStreamsFromHellspy.
-   Nahraďte obsah těla funkcí vaším kódem, který získá URL streamů z Hellspy.
-*/
-async function getStreamsFromHellspy(id) {
-  // Příklad návratové struktury:
-  // return [
-  //   { title: "1080p", url: "https://example.com/stream.mp4", quality: "1080p", isFree: true }
-  // ];
-  throw new Error("Implementujte getStreamsFromHellspy(id) s vaším skriptem.");
 }
-
-/* --- KONEC: vložte sem svůj skript --- */
-
-const app = express();
-app.use(cors());
-app.use(express.json());
-
-// Manifest endpoint (Stremio očekává veřejný manifest)
-app.get("/api/manifest", (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.json(manifest);
-});
-
-// Stremio addon endpoint (SDK poskytuje HTTP handler)
-app.use("/api", builder.getInterface());
-
-const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`Hellspy addon running on port ${port}`);
-});
-
