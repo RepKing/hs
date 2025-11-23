@@ -1,18 +1,58 @@
-# Build and Release Folders
-bin-debug/
-bin-release/
-[Oo]bj/
-[Bb]in/
+const { addonBuilder } = require("stremio-addon-sdk");
+const express = require("express");
+const cors = require("cors");
 
-# Other files and folders
-.settings/
+const manifest = require("./manifest.json");
 
-# Executables
-*.swf
-*.air
-*.ipa
-*.apk
+const builder = new addonBuilder(manifest);
 
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.
+builder.defineStreamHandler(async (args, cb) => {
+  try {
+    const id = args.id; // např. "tt1234567"
+    // Zde zavolejte vaši funkci, která vrací pole streamů pro dané id.
+    // Funkce musí vrátit pole objektů { title, url, quality, infoHash, isFree, subtitles: [...] } nebo podobné.
+    const streams = await getStreamsFromHellspy(id);
+
+    if (!streams || streams.length === 0) {
+      return cb(null, { streams: [] });
+    }
+
+    return cb(null, { streams });
+  } catch (err) {
+    console.error("Stream handler error:", err);
+    return cb(null, { streams: [] });
+  }
+});
+
+/* --- VLOŽTE VÁŠ SKRIPT SEM ---
+   Níže je ukázková kostra funkce getStreamsFromHellspy.
+   Nahraďte obsah těla funkcí vaším kódem, který získá URL streamů z Hellspy.
+*/
+async function getStreamsFromHellspy(id) {
+  // Příklad návratové struktury:
+  // return [
+  //   { title: "1080p", url: "https://example.com/stream.mp4", quality: "1080p", isFree: true }
+  // ];
+  throw new Error("Implementujte getStreamsFromHellspy(id) s vaším skriptem.");
+}
+
+/* --- KONEC: vložte sem svůj skript --- */
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Manifest endpoint (Stremio očekává veřejný manifest)
+app.get("/api/manifest", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.json(manifest);
+});
+
+// Stremio addon endpoint (SDK poskytuje HTTP handler)
+app.use("/api", builder.getInterface());
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Hellspy addon running on port ${port}`);
+});
+
